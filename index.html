@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leitor">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Leitor de Estudo</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --accent-2:#0ea5e9; --border:#334155; --reading:#f1f5f9;
+  }
+  [data-theme="light"]{
+    --bg:#f8fafc; --panel:#ffffff; --text:#1e293b; --muted:#64748b;
+    --accent:#0284c7; --accent-2:#0369a1; --border:#e2e8f0; --reading:#0f172a;
+  }
+  [data-theme="sepia"]{
+    --bg:#f4ecd8; --panel:#efe5cc; --text:#433422; --muted:#8a7a5c;
+    --accent:#a9641e; --accent-2:#8a5115; --border:#dccca8; --reading:#3a2d1c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+    display:flex; flex-direction:column;
+    height:100vh; height:100svh;
+    padding-top:env(safe-area-inset-top);
+    transition:background .3s,color .3s;
+  }
+
+  #topbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border)}
+  #titulo{flex:1;font-size:14px;font-weight:600;color:var(--reading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #streak{font-size:13px;color:var(--muted);white-space:nowrap}
+  #topbar .ico{background:transparent;border:none;color:var(--text);font-size:20px;line-height:1;padding:6px;cursor:pointer;min-width:34px;min-height:34px}
+  #favBtn.on{color:#f59e0b}
+
+  #progresso{height:4px;background:var(--border);flex:0 0 auto}
+  #barra{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .15s linear}
+
+  #leitura{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:24px 22px 60vh; scroll-behavior:auto}
+  #conteudo{max-width:720px;margin:0 auto;line-height:1.75;font-size:19px;color:var(--reading)}
+  #conteudo h1{font-size:1.5em;margin:.2em 0 .6em;color:var(--accent)}
+  #conteudo h2{font-size:1.18em;margin:1.4em 0 .4em;border-left:4px solid var(--accent);padding-left:12px}
+  #conteudo p{margin:0 0 1.1em}
+  #conteudo ul,#conteudo ol{margin:0 0 1.1em;padding-left:1.4em}
+  #conteudo li{margin-bottom:.5em}
+  #conteudo strong{color:var(--accent-2)}
+  #conteudo hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+
+  #retomar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--accent);color:#fff;border:none;border-radius:20px;padding:10px 18px;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:none;z-index:6}
+
+  #controles{flex:0 0 auto; background:var(--panel); border-top:1px solid var(--border); padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .linha{display:flex;align-items:center;gap:10px;margin:5px 0}
+  .btn{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px}
+  .btn:active{transform:scale(.96)}
+  #play{background:var(--accent);color:#fff;border-color:var(--accent);flex:1;font-weight:600;font-size:16px}
+  .label{font-size:12px;color:var(--muted);white-space:nowrap}
+  input[type=range]{flex:1;accent-color:var(--accent);height:30px}
+  .spacer{flex:1}
+
+  .overlay{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom)) 16px 16px}
+  .overlay.aberto{display:flex}
+  .overlay h3{margin:0 0 4px;color:var(--accent);font-size:1.25em}
+  .overlay p.sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+
+  #libLista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 16px;cursor:pointer;transition:border-color .2s;position:relative}
+  .card:active{transform:scale(.99)}
+  .card .t{font-size:17px;font-weight:600;color:var(--reading);margin-bottom:4px;padding-right:24px}
+  .card .d{font-size:13px;color:var(--muted);line-height:1.5}
+  .card .meta{margin-top:8px;font-size:12px;color:var(--accent-2);font-weight:600}
+  .card .fav{position:absolute;top:14px;right:14px;font-size:18px;color:#f59e0b}
+  .card.custom{border-style:dashed}
+
+  .row-cfg{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--reading);padding:10px 0}
+  .row-cfg input{width:22px;height:22px;accent-color:var(--accent)}
+
+  #editor{flex:1;width:100%;resize:none;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:15px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .btns{display:flex;gap:10px;margin-top:12px}
+  .btns .btn{flex:1}
+  .prim{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:80%}
+  #toast.show{opacity:.96}
+</style>
+</head>
+<body data-theme="dark">
+
+  <header id="topbar">
+    <span id="titulo">Leitor de Estudo</span>
+    <span id="streak" title="Dias seguidos de estudo">🔥 0</span>
+    <button class="ico" id="favBtn" title="Favoritar">☆</button>
+    <button class="ico" id="shareBtn" title="Compartilhar">⤴</button>
+  </header>
+
+  <div id="progresso"><div id="barra"></div></div>
+
+  <div id="leitura"><article id="conteudo"></article></div>
+  <button id="retomar">Continuar de 0%</button>
+
+  <div id="controles">
+    <div class="linha">
+      <button class="btn" id="play">▶ Rolar</button>
+      <button class="btn" id="topo" title="Ir ao topo">↑</button>
+      <button class="btn" id="bibBtn" title="Biblioteca">📚</button>
+      <button class="btn" id="tema" title="Trocar tema">◐</button>
+      <button class="btn" id="cfgBtn" title="Ajustes">⚙</button>
+    </div>
+    <div class="linha">
+      <span class="label">Velocidade</span>
+      <input type="range" id="vel" min="1" max="100" value="30">
+    </div>
+    <div class="linha">
+      <span class="label">Fonte</span>
+      <button class="btn" id="menos">A−</button>
+      <button class="btn" id="mais">A+</button>
+      <span class="spacer"></span>
+      <span class="label" id="pct">0%</span>
+    </div>
+  </div>
+
+  <div id="bibWrap" class="overlay">
+    <h3>Biblioteca</h3>
+    <p class="sub">Deslize para o lado na leitura para trocar de livro. Os resumos são material de estudo em texto próprio, não reproduzem o texto original dos livros.</p>
+    <div id="libLista"></div>
+  </div>
+
+  <div id="cfgWrap" class="overlay">
+    <h3>Ajustes</h3>
+    <label class="row-cfg"><input type="checkbox" id="remind"> Lembrete diário de estudo</label>
+    <p class="sub">Pede permissão de notificação. No iPhone funciona após "Adicionar à Tela de Início"; a entrega diária em segundo plano depende do suporte do aparelho/navegador.</p>
+    <div class="btns"><button class="btn" id="cfgClose">Fechar</button></div>
+  </div>
+
+  <div id="editorWrap" class="overlay">
+    <h3>Meu texto</h3>
+    <p class="sub">Cole seu material. Use # título, ## seção, - lista, **negrito**. Linha em branco separa parágrafos.</p>
+    <textarea id="editor" spellcheck="false"></textarea>
+    <div class="btns">
+      <button class="btn" id="cancelar">Voltar</button>
+      <button class="btn prim" id="salvar">Salvar e ler</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LIB = [
+    { id:"persuasao", titulo:"Armas da Persuasão", desc:"Os princípios de influência de Cialdini, com exemplos e defesa.", texto:
+"# Armas da Persuasão\n\n"+
+"Robert Cialdini identificou um pequeno conjunto de gatilhos psicológicos que disparam o \"sim\" quase automático. São atalhos mentais úteis no dia a dia, mas que também podem ser explorados. Conhecê-los serve para persuadir de forma ética e, sobretudo, para se defender da manipulação.\n\n"+
+"## 1. Reciprocidade\n\nTendemos a retribuir o que recebemos. Um favor, uma amostra grátis ou uma concessão criam um senso de dívida.\n\n"+
+"- **Exemplo:** o brinde inicial que antecede o pedido de compra.\n"+
+"- **Defesa:** aceite favores genuínos, mas não se sinta obrigado a retribuir uma tática de venda.\n\n"+
+"## 2. Compromisso e coerência\n\nDepois de assumir uma posição, queremos agir de forma coerente com ela. Pequenos \"sins\" abrem caminho para compromissos maiores.\n\n"+
+"- **Exemplo:** concordar com uma causa e, logo depois, ser convidado a doar.\n"+
+"- **Defesa:** pergunte-se se, sabendo o que sabe agora, tomaria a mesma decisão inicial.\n\n"+
+"## 3. Aprovação social\n\nNa incerteza, olhamos o que os outros fazem para decidir. \"Muitos já aderiram\" funciona como prova.\n\n"+
+"- **Exemplo:** avaliações, filas e números de seguidores.\n"+
+"- **Defesa:** lembre que popularidade não é sinônimo de qualidade nem de verdade.\n\n"+
+"## 4. Afeição\n\nDizemos sim mais facilmente a quem gostamos — por semelhança, elogios, cooperação e familiaridade.\n\n"+
+"- **Exemplo:** o vendedor que \"puxa assunto\" e descobre gostos em comum.\n"+
+"- **Defesa:** separe a simpatia pela pessoa da avaliação da oferta.\n\n"+
+"## 5. Autoridade\n\nObedecemos a figuras de autoridade e a seus símbolos — títulos, jaleco, credenciais — às vezes sem avaliar o mérito.\n\n"+
+"- **Exemplo:** o especialista que recomenda um produto.\n"+
+"- **Defesa:** a autoridade é real e relevante? Ou é só aparência?\n\n"+
+"## 6. Escassez\n\nValorizamos mais o que é raro ou está acabando. Prazos e edições limitadas acionam o medo de perder.\n\n"+
+"- **Exemplo:** \"últimas unidades\", \"só hoje\".\n"+
+"- **Defesa:** decida pelo valor real do item, não pela pressão do relógio.\n\n"+
+"## 7. Unidade\n\nAcrescentado em edições posteriores: agimos mais por quem sentimos como \"um dos nossos\" — família, time, categoria, identidade compartilhada.\n\n"+
+"- **Defesa:** reconheça quando um apelo de pertencimento está sendo usado para vender.\n\n"+
+"---\n\n**Síntese:** reconhecer o gatilho em ação é o que devolve a decisão à razão. Persuasão ética aproxima pessoas de boas escolhas; manipulação usa os mesmos gatilhos para empurrar o que não interessa a elas." },
+
+    { id:"poder", titulo:"As 48 Leis do Poder", desc:"As 48 leis reescritas em resumo, com leitura crítica.", texto:
+"# As 48 Leis do Poder\n\n"+
+"Robert Greene reuniu, a partir da história, da diplomacia e da guerra, leis sobre como o poder é conquistado, mantido e perdido. A obra é descritiva e muitas vezes amoral: retrata táticas observadas em cortes, impérios e negócios. A seguir, as 48 leis reescritas de forma resumida como material de estudo.\n\n"+
+"## As leis, em resumo\n\n"+
+"- **1.** Nunca ofusque quem está acima de você; deixe os superiores se sentirem superiores.\n"+
+"- **2.** Confie com cautela nos amigos e aprenda a usar inimigos.\n"+
+"- **3.** Oculte suas verdadeiras intenções.\n"+
+"- **4.** Fale sempre menos do que o necessário.\n"+
+"- **5.** Proteja a reputação — ela é a base do seu poder.\n"+
+"- **6.** Faça-se notar; conquiste a atenção.\n"+
+"- **7.** Deixe outros trabalharem, mas fique com o crédito.\n"+
+"- **8.** Atraia os outros até você; force-os a reagir.\n"+
+"- **9.** Convença pelos atos, não pela discussão.\n"+
+"- **10.** Evite o convívio com os derrotados e amargurados.\n"+
+"- **11.** Mantenha as pessoas dependentes de você.\n"+
+"- **12.** Use honestidade e generosidade pontuais para desarmar.\n"+
+"- **13.** Ao pedir, apele ao interesse do outro, não à piedade.\n"+
+"- **14.** Seja cordial em público e observador no particular.\n"+
+"- **15.** Neutralize o adversário por completo.\n"+
+"- **16.** Use a ausência para aumentar respeito e valor.\n"+
+"- **17.** Cultive imprevisibilidade para manter o outro em suspenso.\n"+
+"- **18.** Não se isole atrás de muros; o isolamento enfraquece.\n"+
+"- **19.** Saiba com quem lida; não provoque a pessoa errada.\n"+
+"- **20.** Evite se comprometer cedo demais.\n"+
+"- **21.** Pareça menos esperto do que é para desarmar o outro.\n"+
+"- **22.** Use a rendição tática para ganhar tempo e posição.\n"+
+"- **23.** Concentre forças no ponto decisivo.\n"+
+"- **24.** Adapte-se: agrade sem bajular, flua com o ambiente.\n"+
+"- **25.** Construa e controle a própria imagem.\n"+
+"- **26.** Mantenha as mãos limpas; delegue o trabalho ingrato.\n"+
+"- **27.** Ofereça às pessoas algo em que acreditar.\n"+
+"- **28.** Aja com audácia; a hesitação custa caro.\n"+
+"- **29.** Planeje até o desfecho final.\n"+
+"- **30.** Faça as conquistas parecerem fáceis e naturais.\n"+
+"- **31.** Controle as opções entre as quais o outro escolhe.\n"+
+"- **32.** Fale aos desejos e às esperanças das pessoas.\n"+
+"- **33.** Descubra o ponto fraco de cada um.\n"+
+"- **34.** Porte-se com dignidade para ser tratado assim.\n"+
+"- **35.** Domine a arte do momento certo.\n"+
+"- **36.** Ignore o que não pode ter; o desprezo é resposta.\n"+
+"- **37.** Crie presença e espetáculos memoráveis.\n"+
+"- **38.** Pense com liberdade, mas conviva com discrição.\n"+
+"- **39.** Provoque para desestabilizar e ler o adversário.\n"+
+"- **40.** Desconfie do que é gratuito; valor tem preço.\n"+
+"- **41.** Não viva à sombra de um antecessor; faça seu nome.\n"+
+"- **42.** Enfraqueça o líder e o grupo se dispersa.\n"+
+"- **43.** Conquiste mente e coração, não só a obediência.\n"+
+"- **44.** Desarme pelo espelho: reflita o comportamento do outro.\n"+
+"- **45.** Pregue mudança, mas não mude tudo de uma vez.\n"+
+"- **46.** Nunca pareça perfeito demais.\n"+
+"- **47.** Saiba parar na vitória; não ultrapasse o alvo.\n"+
+"- **48.** Não assuma forma fixa; seja fluido e adaptável.\n\n"+
+"---\n\n**Leitura crítica:** Greene descreve como o poder costuma operar, não um modelo de conduta a seguir. Muitas leis são frias e manipuladoras. O valor de estudá-las é duplo: perceber essas táticas quando usadas contra você e decidir, com ética, quais fazem sentido no seu contexto." },
+
+    { id:"guerra", titulo:"A Arte da Guerra", desc:"Os 13 capítulos de Sun Tzu, resumidos.", texto:
+"# A Arte da Guerra\n\n"+
+"Tratado atribuído a Sun Tzu (China, séc. V a.C.), organizado em treze capítulos. Trata de estratégia militar, mas seus princípios atravessam negócios, política, esporte e qualquer conflito. A ideia-mestra: vencer é, antes de tudo, questão de preparo e inteligência.\n\n"+
+"## 1. Planejamento\n\nA guerra se decide no cálculo prévio. Sun Tzu pesa cinco fatores: propósito/moral, clima, terreno, liderança e disciplina. Quem calcula melhor, antes de lutar, tende a vencer.\n\n"+
+"## 2. A condução da guerra\n\nGuerra é cara e campanhas longas drenam recursos e moral. Busque rapidez e economia; vitória prolongada é quase uma derrota.\n\n"+
+"## 3. Estratégia ofensiva\n\nO auge da habilidade é vencer sem combater, preservando forças. Conhecer a si e ao inimigo é o que garante a segurança em cem batalhas.\n\n"+
+"## 4. Disposições\n\nPrimeiro torne-se invencível (defesa sólida); depois aguarde a oportunidade criada pelo erro do inimigo. A vitória se reconhece, não se força.\n\n"+
+"## 5. Força e energia\n\nCombine o ataque direto e o indireto, que se renovam sem fim. O ímpeto bem acumulado age como uma pedra que rola ladeira abaixo.\n\n"+
+"## 6. Pontos fracos e fortes\n\nImponha o ritmo ao inimigo em vez de sofrê-lo. Ataque onde ele é fraco e desprevenido; seja \"sem forma\", difícil de prever.\n\n"+
+"## 7. Manobra\n\nA arte de transformar o caminho tortuoso em vantagem e a desvantagem em ganho. Exige coordenação, sinais claros e conhecer o terreno antes de mover tropas.\n\n"+
+"## 8. As nove variações\n\nFlexibilidade é tudo: adapte o plano às circunstâncias. Cuidado com os defeitos do comandante — temeridade, covardia, pavio curto, vaidade e zelo excessivo.\n\n"+
+"## 9. O exército em marcha\n\nSaiba ler o terreno e os sinais do inimigo (poeira, aves, movimento). Una disciplina firme a cuidado com as tropas para manter a confiança.\n\n"+
+"## 10. O terreno\n\nHá tipos distintos de terreno, cada um com seu uso. O general responde pelas derrotas evitáveis: conhecer o campo é parte do dever.\n\n"+
+"## 11. As nove situações\n\nCategorias de terreno estratégico e como agir em cada uma. Em território difícil, a unidade e a determinação da tropa decidem — às vezes é preciso \"queimar as pontes\".\n\n"+
+"## 12. Ataque pelo fogo\n\nO fogo como arma exige método e momento. Alerta moral: nunca entre em guerra por raiva ou vaidade — o dano é irreversível, o cálculo deve ser frio.\n\n"+
+"## 13. O uso de espiões\n\nInformação antecipada vence batalhas e poupa vidas. Sun Tzu descreve diferentes tipos de espiões; o conhecimento vem de pessoas, não de presságios.\n\n"+
+"---\n\n**Síntese:** conhecer-se, conhecer o outro, preparar-se melhor e agir no momento certo — vale para qualquer disputa." },
+
+    { id:"enriquece", titulo:"Quem Pensa Enriquece", desc:"Os 13 princípios de Napoleon Hill, completos.", texto:
+"# Quem Pensa Enriquece\n\n"+
+"Napoleon Hill estudou centenas de pessoas bem-sucedidas e organizou os achados em treze princípios para alcançar objetivos — financeiros ou não. Tese central: o pensamento definido, somado a propósito, plano e ação persistente, molda os resultados.\n\n"+
+"## 1. Desejo\n\nO ponto de partida. Um objetivo definido e ardente, com valor, prazo e plano — não um desejo vago.\n\n"+
+"## 2. Fé\n\nCrença genuína na realização, cultivada pela repetição. A mente aceita como verdade aquilo que afirmamos com convicção.\n\n"+
+"## 3. Autossugestão\n\nInfluenciar o subconsciente com afirmações e imagens do objetivo já alcançado, com emoção.\n\n"+
+"## 4. Conhecimento especializado\n\nSaber aplicado ao objetivo. Vale mais conhecimento organizado e direcionado do que acúmulo de informação.\n\n"+
+"## 5. Imaginação\n\nA oficina onde os planos nascem — combinando ideias existentes de maneiras novas (imaginação criativa e sintética).\n\n"+
+"## 6. Planejamento organizado\n\nTransformar desejo em ação por planos concretos, executados com uma aliança de pessoas capazes, e revisados quando falham.\n\n"+
+"## 7. Decisão\n\nDecidir rápido e mudar de ideia devagar. A procrastinação e a dependência da opinião alheia derrubam objetivos.\n\n"+
+"## 8. Persistência\n\nInsistência sustentada diante dos obstáculos — talvez a qualidade mais decisiva, e que pode ser treinada.\n\n"+
+"## 9. Mente mestra (Mastermind)\n\nUm grupo alinhado que soma conhecimento, energia e harmonia em torno de um propósito comum, multiplicando a capacidade individual.\n\n"+
+"## 10. Transmutação da energia criativa\n\nCanalizar impulsos e energias pessoais, em vez de desperdiçá-los, redirecionando-os para o trabalho criativo e a realização.\n\n"+
+"## 11. O subconsciente\n\nTrabalha sem parar; é alimentado pelos pensamentos dominantes. Escolha deliberadamente o que entrega a ele.\n\n"+
+"## 12. O cérebro\n\nFunciona como estação que emite e recebe pensamentos. Ambientes e mentes em sintonia elevam as ideias.\n\n"+
+"## 13. O sexto sentido\n\nA intuição que, segundo Hill, se aguça quando os demais princípios são praticados com constância, trazendo ideias e alertas no momento certo.\n\n"+
+"---\n\n## Os seis fantasmas do medo\n\nHill encerra alertando contra os medos que bloqueiam a realização: **pobreza, crítica, doença, perda de um amor, velhice e morte**. Reconhecê-los é o primeiro passo para que a mente não seja dominada por eles.\n\n"+
+"**Síntese:** objetivo claro + fé + plano + aliança + persistência, protegidos do medo e da indecisão." },
+
+    { id:"bsc", titulo:"Balanced Scorecard (BSC)", desc:"O modelo de gestão estratégica de Kaplan e Norton.", texto:
+"# Balanced Scorecard (BSC)\n\n"+
+"Criado por Robert Kaplan e David Norton no início dos anos 1990, o Balanced Scorecard é um modelo de gestão que traduz a estratégia da organização em objetivos, indicadores e metas equilibrados. Ideia central: medir desempenho vai além do financeiro — bons resultados financeiros são consequência de clientes satisfeitos, processos eficientes e pessoas capacitadas.\n\n"+
+"## As quatro perspectivas\n\nA visão e a estratégia ficam no centro, equilibradas em quatro dimensões conectadas por relações de causa e efeito.\n\n"+
+"## 1. Financeira\n\nComo queremos ser vistos pelos acionistas? Mede o resultado econômico: receita, lucro, retorno sobre o investimento, redução de custos. É o efeito final da cadeia.\n\n"+
+"## 2. Clientes\n\nComo os clientes nos veem? Satisfação, retenção, participação de mercado, prazo de entrega e a proposta de valor. Clientes satisfeitos sustentam o resultado financeiro.\n\n"+
+"## 3. Processos internos\n\nEm que precisamos ser excelentes? Qualidade, produtividade, tempo de ciclo e inovação nos processos que entregam valor ao cliente.\n\n"+
+"## 4. Aprendizado e crescimento\n\nComo sustentar a capacidade de mudar e melhorar? Pessoas, competências, cultura, sistemas de informação e clima. É a base que alimenta as outras três.\n\n"+
+"## Mapa estratégico\n\nDiagrama que liga os objetivos das quatro perspectivas por setas de causa e efeito: investir em pessoas melhora os processos, que encantam os clientes, que geram resultado financeiro. Torna a estratégia visível e comunicável.\n\n"+
+"## Indicadores, metas e iniciativas\n\nPara cada objetivo: um ou poucos indicadores (KPIs), metas claras e as iniciativas que as viabilizam. Equilibre indicadores de resultado (lagging) e de tendência (leading).\n\n"+
+"## Do papel à prática\n\nO BSC vira ferramenta de gestão quando é desdobrado por áreas (cascateado), revisado periodicamente e ligado a orçamento e metas das equipes. Risco comum: virar só um painel de indicadores, sem conexão real com a estratégia.\n\n"+
+"---\n\n**Síntese:** traduzir a estratégia em objetivos equilibrados nas quatro perspectivas, conectá-los num mapa de causa e efeito e acompanhá-los por indicadores, metas e iniciativas." }
+  ];
+
+  var el=function(id){ return document.getElementById(id); };
+  var leitura=el('leitura'), conteudo=el('conteudo'), barra=el('barra'), pct=el('pct'), playBtn=el('play'), vel=el('vel');
+  var rodando=false, raf=null, resto=0, atual=null;
+  var textoCustom="# Meu texto\n\nToque em 📚 → \"Meu texto\" e cole aqui o conteúdo que quiser estudar.";
+
+  function getLS(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function setLS(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function vibrar(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  var toastEl=el('toast'), toastT=null;
+  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('show'); },1800); }
+
+  function render(txt){
+    var linhas=txt.replace(/\r/g,'').split('\n'), html='', emLista=false;
+    function fecha(){ if(emLista){ html+='</ul>'; emLista=false; } }
+    for(var i=0;i<linhas.length;i++){
+      var l=linhas[i].trim();
+      if(l===''){ fecha(); continue; }
+      if(l==='---'){ fecha(); html+='<hr>'; continue; }
+      if(l.indexOf('## ')===0){ fecha(); html+='<h2>'+inline(l.slice(3))+'</h2>'; continue; }
+      if(l.indexOf('# ')===0){ fecha(); html+='<h1>'+inline(l.slice(2))+'</h1>'; continue; }
+      if(l.indexOf('- ')===0){ if(!emLista){html+='<ul>';emLista=true;} html+='<li>'+inline(l.slice(2))+'</li>'; continue; }
+      fecha(); html+='<p>'+inline(l)+'</p>';
+    }
+    fecha(); conteudo.innerHTML=html;
+  }
+  function inline(s){
+    s=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    return s;
+  }
+
+  function indexAtual(){ if(!atual) return -1; for(var i=0;i<LIB.length;i++){ if(LIB[i].id===atual.id) return i; } return -1; }
+  function carregar(item, mostrarRetomar){
+    atual=item; render(item.texto);
+    el('titulo').textContent=item.titulo;
+    atualizaFav();
+    leitura.scrollTop=0; atualizaProg();
+    setLS('le_last', item.id);
+    el('retomar').style.display='none';
+    if(mostrarRetomar!==false){
+      var r=parseFloat(getLS('le_pos_'+item.id)||'0');
+      if(r>0.03 && r<0.97){
+        var btn=el('retomar'); btn.textContent='Continuar de '+Math.round(r*100)+'%'; btn.style.display='block';
+      }
+    }
+  }
+  el('retomar').addEventListener('click',function(){
+    var max=leitura.scrollHeight-leitura.clientHeight;
+    var r=parseFloat(getLS('le_pos_'+atual.id)||'0');
+    leitura.scrollTop=r*max; this.style.display='none'; vibrar(8);
+  });
+
+  function irPara(idx, auto){
+    if(idx<0 || idx>=LIB.length) return false;
+    carregar(LIB[idx], false); vibrar(8);
+    if(!auto) toast(LIB[idx].titulo);
+    return true;
+  }
+  function proximo(auto){ var i=indexAtual(); return i>=0 ? irPara(i+1,auto) : false; }
+  function anterior(auto){ var i=indexAtual(); return i>0 ? irPara(i-1,auto) : false; }
+
+  function passo(){
+    if(!rodando) return;
+    var v=parseInt(vel.value,10);
+    var px=(v*v)/450+0.15;
+    resto+=px; var inc=Math.floor(resto); resto-=inc;
+    var antes=leitura.scrollTop; leitura.scrollTop+=inc;
+    if(leitura.scrollTop===antes && antes>0){
+      var i=indexAtual();
+      if(i>=0 && i<LIB.length-1){ irPara(i+1,true); raf=requestAnimationFrame(passo); return; }
+      parar(); toast('Fim da biblioteca'); return;
+    }
+    raf=requestAnimationFrame(passo);
+  }
+  function tocar(){
+    if(leitura.scrollTop+leitura.clientHeight>=leitura.scrollHeight-2) leitura.scrollTop=0;
+    rodando=true; playBtn.innerHTML='❚❚ Pausar'; el('retomar').style.display='none'; vibrar(8); raf=requestAnimationFrame(passo);
+  }
+  function parar(){ rodando=false; playBtn.innerHTML='▶ Rolar'; if(raf) cancelAnimationFrame(raf); }
+  playBtn.addEventListener('click',function(){ rodando?parar():tocar(); });
+  leitura.addEventListener('pointerdown',function(){ if(rodando) parar(); });
+
+  var tsx=0,tsy=0;
+  leitura.addEventListener('touchstart',function(e){ var t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; },{passive:true});
+  leitura.addEventListener('touchend',function(e){
+    var t=e.changedTouches[0]; var dx=t.clientX-tsx, dy=t.clientY-tsy;
+    if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5){ parar(); if(dx<0) proximo(false); else anterior(false); }
+  },{passive:true});
+
+  function atualizaProg(){
+    var max=leitura.scrollHeight-leitura.clientHeight;
+    var p=max>0?(leitura.scrollTop/max):0;
+    barra.style.width=(p*100)+'%'; pct.textContent=Math.round(p*100)+'%';
+    if(atual){
+      setLS('le_pos_'+atual.id, p.toFixed(3));
+      var mx=parseFloat(getLS('le_max_'+atual.id)||'0'); if(p>mx){ setLS('le_max_'+atual.id,p.toFixed(3)); }
+      if(p>=0.98 && getLS('le_done_'+atual.id)!=='1'){
+        setLS('le_done_'+atual.id,'1'); vibrar([10,40,10]); toast('Concluído! 🎉 '+atual.titulo);
+      }
+    }
+  }
+  leitura.addEventListener('scroll',atualizaProg);
+
+  function diaStr(ms){ var d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function atualizaStreak(){
+    var s; try{ s=JSON.parse(getLS('le_streak')||'null'); }catch(e){ s=null; }
+    if(!s) s={count:0,last:''};
+    var hoje=diaStr(Date.now()), ontem=diaStr(Date.now()-86400000);
+    if(s.last!==hoje){ s.count = (s.last===ontem) ? (s.count+1) : 1; s.last=hoje; setLS('le_streak', JSON.stringify(s)); }
+    el('streak').textContent='🔥 '+s.count;
+  }
+
+  function atualizaFav(){ var on=atual && getLS('le_fav_'+atual.id)==='1'; var b=el('favBtn'); b.textContent=on?'★':'☆'; b.classList.toggle('on',!!on); }
+  el('favBtn').addEventListener('click',function(){
+    if(!atual) return; var k='le_fav_'+atual.id; var on=getLS(k)==='1';
+    setLS(k, on?'':'1'); atualizaFav(); vibrar(8); toast(on?'Removido dos favoritos':'Adicionado aos favoritos');
+  });
+
+  el('shareBtn').addEventListener('click',function(){
+    var url=location.href, titulo=atual?atual.titulo:'Leitor de Estudo';
+    if(navigator.share){ navigator.share({title:'Leitor de Estudo', text:titulo, url:url}).catch(function(){}); }
+    else if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){ toast('Link copiado'); }); }
+    else { toast(url); }
+    vibrar(8);
+  });
+
+  var tam=parseInt(getLS('le_fonte')||'19',10); conteudo.style.fontSize=tam+'px';
+  el('mais').addEventListener('click',function(){ tam=Math.min(30,tam+1); conteudo.style.fontSize=tam+'px'; setLS('le_fonte',tam); });
+  el('menos').addEventListener('click',function(){ tam=Math.max(14,tam-1); conteudo.style.fontSize=tam+'px'; setLS('le_fonte',tam); });
+  el('topo').addEventListener('click',function(){ parar(); leitura.scrollTop=0; });
+  var temas=['dark','light','sepia']; var ti=Math.max(0,temas.indexOf(getLS('le_tema')||'dark')); document.body.setAttribute('data-theme',temas[ti]);
+  el('tema').addEventListener('click',function(){ ti=(ti+1)%temas.length; document.body.setAttribute('data-theme',temas[ti]); setLS('le_tema',temas[ti]); });
+
+  var bibWrap=el('bibWrap'), libLista=el('libLista');
+  function montaBib(){
+    libLista.innerHTML='';
+    var ordem=LIB.map(function(x,i){ return {x:x,i:i,fav:getLS('le_fav_'+x.id)==='1'}; });
+    ordem.sort(function(a,b){ return (b.fav?1:0)-(a.fav?1:0) || a.i-b.i; });
+    ordem.forEach(function(o){
+      var item=o.x; var c=document.createElement('div'); c.className='card';
+      var done=getLS('le_done_'+item.id)==='1';
+      var mx=Math.round(parseFloat(getLS('le_max_'+item.id)||'0')*100);
+      var meta = done ? '✓ Concluído' : (mx>0 ? 'Lido: '+mx+'%' : 'Não iniciado');
+      var fav = o.fav ? '<span class="fav">★</span>' : '';
+      c.innerHTML='<div class="t">'+item.titulo+'</div><div class="d">'+item.desc+'</div><div class="meta">'+meta+'</div>'+fav;
+      c.addEventListener('click',function(){ parar(); carregar(item); bibWrap.classList.remove('aberto'); });
+      libLista.appendChild(c);
+    });
+    var mc=document.createElement('div'); mc.className='card custom';
+    mc.innerHTML='<div class="t">✎ Meu texto</div><div class="d">Cole seu próprio material de estudo.</div>';
+    mc.addEventListener('click',function(){ bibWrap.classList.remove('aberto'); abrirEditor(); });
+    libLista.appendChild(mc);
+  }
+  el('bibBtn').addEventListener('click',function(){ parar(); montaBib(); bibWrap.classList.add('aberto'); });
+
+  var cfgWrap=el('cfgWrap'), remind=el('remind');
+  remind.checked = getLS('le_remind')==='1';
+  el('cfgBtn').addEventListener('click',function(){ parar(); cfgWrap.classList.add('aberto'); });
+  el('cfgClose').addEventListener('click',function(){ cfgWrap.classList.remove('aberto'); });
+  remind.addEventListener('change',function(){
+    if(remind.checked){
+      if(!('Notification' in window)){ toast('Sem suporte a notificações neste aparelho'); remind.checked=false; return; }
+      Notification.requestPermission().then(function(p){
+        if(p==='granted'){
+          setLS('le_remind','1');
+          try{ new Notification('Lembretes ativados ✅',{body:'Vamos te lembrar de manter a sequência de estudo.',icon:'icon-512.png'}); }catch(e){}
+          if(navigator.serviceWorker){ navigator.serviceWorker.ready.then(function(reg){
+            if(reg.periodicSync){ reg.periodicSync.register('estudo',{minInterval:24*60*60*1000}).catch(function(){}); }
+          }).catch(function(){}); }
+          toast('Lembrete ativado');
+        } else { remind.checked=false; toast('Permissão negada'); }
+      });
+    } else { setLS('le_remind',''); toast('Lembrete desativado'); }
+  });
+
+  var editorWrap=el('editorWrap'), editor=el('editor');
+  textoCustom = getLS('le_custom') || textoCustom;
+  function abrirEditor(){ editor.value=textoCustom; editorWrap.classList.add('aberto'); editor.focus(); }
+  el('cancelar').addEventListener('click',function(){ editorWrap.classList.remove('aberto'); });
+  el('salvar').addEventListener('click',function(){
+    textoCustom=editor.value||textoCustom; setLS('le_custom',textoCustom);
+    carregar({id:'custom',titulo:'Meu texto',texto:textoCustom}); editorWrap.classList.remove('aberto');
+  });
+
+  if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+
+  atualizaStreak();
+  var ultimo=getLS('le_last'); var inicial=LIB[0];
+  if(ultimo){ for(var i=0;i<LIB.length;i++){ if(LIB[i].id===ultimo){ inicial=LIB[i]; break; } } }
+  carregar(inicial);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "Leitor de Estudo",
+  "short_name": "Leitor",
+  "description": "Leitor de estudo com rolagem automática e biblioteca de resumos.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

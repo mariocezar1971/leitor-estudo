@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Leitor">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Leitor de Estudo</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#38bdf8; --accent-2:#0ea5e9; --border:#334155; --reading:#f1f5f9;
+  }
+  [data-theme="light"]{
+    --bg:#f8fafc; --panel:#ffffff; --text:#1e293b; --muted:#64748b;
+    --accent:#0284c7; --accent-2:#0369a1; --border:#e2e8f0; --reading:#0f172a;
+  }
+  [data-theme="sepia"]{
+    --bg:#f4ecd8; --panel:#efe5cc; --text:#433422; --muted:#8a7a5c;
+    --accent:#a9641e; --accent-2:#8a5115; --border:#dccca8; --reading:#3a2d1c;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+    display:flex; flex-direction:column;
+    height:100vh; height:100svh;
+    padding-top:env(safe-area-inset-top);
+    transition:background .3s,color .3s;
+  }
+
+  #topbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border)}
+  #titulo{flex:1;font-size:14px;font-weight:600;color:var(--reading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #streak{font-size:13px;color:var(--muted);white-space:nowrap}
+  #topbar .ico{background:transparent;border:none;color:var(--text);font-size:20px;line-height:1;padding:6px;cursor:pointer;min-width:34px;min-height:34px}
+  #favBtn.on{color:#f59e0b}
+
+  #progresso{height:4px;background:var(--border);flex:0 0 auto}
+  #barra{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .15s linear}
+
+  #leitura{flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:24px 22px 60vh; scroll-behavior:auto}
+  #conteudo{max-width:720px;margin:0 auto;line-height:1.75;font-size:19px;color:var(--reading)}
+  #conteudo h1{font-size:1.5em;margin:.2em 0 .6em;color:var(--accent)}
+  #conteudo h2{font-size:1.18em;margin:1.4em 0 .4em;border-left:4px solid var(--accent);padding-left:12px}
+  #conteudo p{margin:0 0 1.1em}
+  #conteudo ul,#conteudo ol{margin:0 0 1.1em;padding-left:1.4em}
+  #conteudo li{margin-bottom:.5em}
+  #conteudo strong{color:var(--accent-2)}
+  #conteudo hr{border:none;border-top:1px solid var(--border);margin:2em 0}
+
+  #retomar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));background:var(--accent);color:#fff;border:none;border-radius:20px;padding:10px 18px;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;display:none;z-index:6}
+
+  #controles{flex:0 0 auto; background:var(--panel); border-top:1px solid var(--border); padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .linha{display:flex;align-items:center;gap:10px;margin:5px 0}
+  .btn{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px}
+  .btn:active{transform:scale(.96)}
+  #play{background:var(--accent);color:#fff;border-color:var(--accent);flex:1;font-weight:600;font-size:16px}
+  .label{font-size:12px;color:var(--muted);white-space:nowrap}
+  input[type=range]{flex:1;accent-color:var(--accent);height:30px}
+  .spacer{flex:1}
+
+  .overlay{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom)) 16px 16px}
+  .overlay.aberto{display:flex}
+  .overlay h3{margin:0 0 4px;color:var(--accent);font-size:1.25em}
+  .overlay p.sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+
+  #libLista{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:8px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 16px;cursor:pointer;transition:border-color .2s;position:relative}
+  .card:active{transform:scale(.99)}
+  .card .t{font-size:17px;font-weight:600;color:var(--reading);margin-bottom:4px;padding-right:24px}
+  .card .d{font-size:13px;color:var(--muted);line-height:1.5}
+  .card .meta{margin-top:8px;font-size:12px;color:var(--accent-2);font-weight:600}
+  .card .fav{position:absolute;top:14px;right:14px;font-size:18px;color:#f59e0b}
+  .card.custom{border-style:dashed}
+
+  .row-cfg{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--reading);padding:10px 0}
+  .row-cfg input{width:22px;height:22px;accent-color:var(--accent)}
+
+  #editor{flex:1;width:100%;resize:none;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:15px;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .btns{display:flex;gap:10px;margin-top:12px}
+  .btns .btn{flex:1}
+  .prim{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:80%}
+  #toast.show{opacity:.96}
+</style>
+</head>
+<body data-theme="dark">
+
+  <header id="topbar">
+    <span id="titulo">Leitor de Estudo</span>
+    <span id="streak" title="Dias seguidos de estudo">🔥 0</span>
+    <button class="ico" id="favBtn" title="Favoritar">☆</button>
+    <button class="ico" id="shareBtn" title="Compartilhar">⤴</button>
+  </header>
+
+  <div id="progresso"><div id="barra"></div></div>
+
+  <div id="leitura"><article id="conteudo"></article></div>
+  <button id="retomar">Continuar de 0%</button>
+
+  <div id="controles">
+    <div class="linha">
+      <button class="btn" id="play">▶ Rolar</button>
+      <button class="btn" id="topo" title="Ir ao topo">↑</button>
+      <button class="btn" id="bibBtn" title="Biblioteca">📚</button>
+      <button class="btn" id="tema" title="Trocar tema">◐</button>
+      <button class="btn" id="cfgBtn" title="Ajustes">⚙</button>
+    </div>
+    <div class="linha">
+      <span class="label">Velocidade</span>
+      <input type="range" id="vel" min="1" max="100" value="30">
+    </div>
+    <div class="linha">
+      <span class="label">Fonte</span>
+      <button class="btn" id="menos">A−</button>
+      <button class="btn" id="mais">A+</button>
+      <span class="spacer"></span>
+      <span class="label" id="pct">0%</span>
+    </div>
+  </div>
+
+  <div id="bibWrap" class="overlay">
+    <h3>Biblioteca</h3>
+    <p class="sub">Deslize para o lado na leitura para trocar de conteúdo. Os resumos são material de estudo em texto próprio.</p>
+    <div id="libLista"></div>
+  </div>
+
+  <div id="cfgWrap" class="overlay">
+    <h3>Ajustes</h3>
+    <label class="row-cfg"><input type="checkbox" id="remind"> Lembrete diário de estudo</label>
+    <p class="sub">Pede permissão de notificação. No iPhone funciona após "Adicionar à Tela de Início"; a entrega diária em segundo plano depende do suporte do aparelho/navegador.</p>
+    <div class="btns"><button class="btn" id="cfgClose">Fechar</button></div>
+  </div>
+
+  <div id="editorWrap" class="overlay">
+    <h3>Meu texto</h3>
+    <p class="sub">Cole seu material. Use # título, ## seção, - lista, **negrito**. Linha em branco separa parágrafos.</p>
+    <textarea id="editor" spellcheck="false"></textarea>
+    <div class="btns">
+      <button class="btn" id="cancelar">Voltar</button>
+      <button class="btn prim" id="salvar">Salvar e ler</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var LIB = [
+    { id:"bsc", titulo:"Balanced Scorecard (BSC)", desc:"O modelo de gestão estratégica de Kaplan e Norton.", texto:
+"# Balanced Scorecard (BSC)\n\n"+
+"Criado por Robert Kaplan e David Norton no início dos anos 1990, o Balanced Scorecard é um modelo de gestão que traduz a estratégia da organização em objetivos, indicadores e metas equilibrados. Ideia central: medir desempenho vai além do financeiro — bons resultados financeiros são consequência de clientes satisfeitos, processos eficientes e pessoas capacitadas.\n\n"+
+"## As quatro perspectivas\n\nA visão e a estratégia ficam no centro, equilibradas em quatro dimensões conectadas por relações de causa e efeito.\n\n"+
+"## 1. Financeira\n\nComo queremos ser vistos pelos acionistas? Mede o resultado econômico: receita, lucro, retorno sobre o investimento, redução de custos. É o efeito final da cadeia.\n\n"+
+"## 2. Clientes\n\nComo os clientes nos veem? Satisfação, retenção, participação de mercado, prazo de entrega e a proposta de valor. Clientes satisfeitos sustentam o resultado financeiro.\n\n"+
+"## 3. Processos internos\n\nEm que precisamos ser excelentes? Qualidade, produtividade, tempo de ciclo e inovação nos processos que entregam valor ao cliente.\n\n"+
+"## 4. Aprendizado e crescimento\n\nComo sustentar a capacidade de mudar e melhorar? Pessoas, competências, cultura, sistemas de informação e clima. É a base que alimenta as outras três.\n\n"+
+"## Mapa estratégico\n\nDiagrama que liga os objetivos das quatro perspectivas por setas de causa e efeito: investir em pessoas melhora os processos, que encantam os clientes, que geram resultado financeiro. Torna a estratégia visível e comunicável.\n\n"+
+"## Indicadores, metas e iniciativas\n\nPara cada objetivo: um ou poucos indicadores (KPIs), metas claras e as iniciativas que as viabilizam. Equilibre indicadores de resultado (lagging) e de tendência (leading).\n\n"+
+"## Do papel à prática\n\nO BSC vira ferramenta de gestão quando é desdobrado por áreas (cascateado), revisado periodicamente e ligado a orçamento e metas das equipes. Risco comum: virar só um painel de indicadores, sem conexão real com a estratégia.\n\n"+
+"---\n\n**Síntese:** traduzir a estratégia em objetivos equilibrados nas quatro perspectivas, conectá-los num mapa de causa e efeito e acompanhá-los por indicadores, metas e iniciativas." },
+
+    { id:"pdca", titulo:"PDCA — Melhoria Contínua", desc:"O ciclo Plan–Do–Check–Act de Shewhart e Deming.", texto:
+"# PDCA — Ciclo de Melhoria Contínua\n\n"+
+"O PDCA é um método iterativo de gestão para melhorar processos e resolver problemas de forma contínua. Difundido por W. Edwards Deming a partir das ideias de Walter Shewhart, é a espinha dorsal da gestão da qualidade e do Kaizen. O nome vem das quatro fases do ciclo: Plan, Do, Check, Act.\n\n"+
+"## P — Plan (Planejar)\n\nIdentifique o problema ou a oportunidade, analise as causas com dados e defina a meta e o plano de ação (o quê, por quê, como, quem e quando).\n\n"+
+"- **Ferramentas:** 5 porquês, diagrama de Ishikawa (causa e efeito), 5W2H e Pareto.\n\n"+
+"## D — Do (Executar)\n\nColoque o plano em prática, de preferência em escala piloto. Treine os envolvidos e registre o que acontece, coletando dados durante a execução.\n\n"+
+"## C — Check (Verificar)\n\nCompare os resultados obtidos com a meta. Analise os dados, veja o que funcionou e onde houve desvio. É a fase mais pulada — e sem ela o ciclo não aprende.\n\n"+
+"## A — Act (Agir)\n\nSe deu certo, padronize: incorpore a melhoria como novo padrão de trabalho. Se não, ajuste e rode o ciclo de novo. Em ambos os casos, o ciclo recomeça — daí a melhoria contínua.\n\n"+
+"## PDCA e SDCA\n\nO SDCA (Standardize–Do–Check–Act) serve para manter e estabilizar um padrão já conquistado; o PDCA serve para elevá-lo. Na prática, alterna-se entre manter (SDCA) e melhorar (PDCA).\n\n"+
+"## Onde se aplica\n\nGestão da qualidade (ISO 9001), Kaizen, projetos, rotina de operação e até nos estudos. A regra de ouro: metas claras e decisões baseadas em dados reais, não em achismo.\n\n"+
+"---\n\n**Síntese:** planejar com dados, executar, verificar contra a meta e agir (padronizar ou corrigir) — girando o ciclo sem parar." },
+
+    { id:"bfs", titulo:"Buyer Focused Selling (Xerox)", desc:"Vender acompanhando o comprador pelas etapas da decisão.", texto:
+"# Buyer Focused Selling (Xerox)\n\n"+
+"Metodologia de vendas da Xerox que inverte a lógica tradicional: em vez de empurrar o produto, o vendedor acompanha o comprador pelas etapas naturais da decisão de compra e o ajuda a avançar em cada uma. A premissa: quando a venda é centrada no produto, vender é difícil e gera objeções; quando é centrada no comprador, fica mais fácil e natural.\n\n"+
+"## As seis etapas do comprador\n\nO cliente passa, em ordem, por seis estágios até comprar:\n\n"+
+"- **1. Sem consciência** — ainda não percebe que tem um problema ou necessidade.\n"+
+"- **2. Consciente da necessidade** — reconhece que algo precisa mudar.\n"+
+"- **3. Considerando** — começa a pensar em resolver.\n"+
+"- **4. Definindo preferência** — forma os critérios do que quer.\n"+
+"- **5. Pesquisando** — compara as opções do mercado.\n"+
+"- **6. Avaliando e comprando** — decide e fecha.\n\n"+
+"## Os passos do vendedor\n\nA cada etapa do comprador corresponde uma ação do vendedor:\n\n"+
+"- **Sondagem (fact-finding):** perguntas leves sobre o negócio do cliente, sem falar de problemas nem de produto — leva o comprador de 'sem consciência' a 'consciente'.\n"+
+"- **Identificar e ampliar:** trazer à tona as preocupações do cliente e explorar suas consequências e impacto.\n"+
+"- **Concordar:** confirmar com o cliente que você entendeu a situação e checar, com um fechamento de teste, se ele quer resolvê-la.\n"+
+"- **Influenciar:** ajudar o cliente a listar e priorizar os critérios de uma boa solução — ainda sem mostrar o produto.\n"+
+"- **Recomendar:** aí sim apresentar o produto em características, vantagens e benefícios, na ordem das prioridades que o cliente definiu.\n"+
+"- **Fechar:** resumir os benefícios e pedir o negócio de forma direta.\n"+
+"- **Acompanhar (follow-up):** reforçar a decisão após a assinatura, evitando o arrependimento do comprador.\n\n"+
+"## Por que funciona\n\nAo fazer perguntas e trabalhar a partir da própria necessidade e do processo de decisão do cliente, o vendedor reduz a resistência: o cliente chega ao produto já convencido dos critérios que ele atende. Mostrar o produto cedo demais (venda centrada no produto) cria tensão e dificulta o fechamento.\n\n"+
+"---\n\n**Síntese:** acompanhe o comprador pelas seis etapas da decisão, descobrindo e ampliando a necessidade antes de apresentar o produto — e só recomende na ordem das prioridades que o próprio cliente definiu." },
+
+    { id:"pmcanvas", titulo:"Project Model Canvas", desc:"O plano de projeto em uma página, de José Finocchio Jr.", texto:
+"# Project Model Canvas (PM Canvas)\n\n"+
+"Criado pelo brasileiro José Finocchio Júnior em 2013, inspirado no Business Model Canvas, o PM Canvas é uma ferramenta visual e colaborativa que organiza o plano de um projeto em uma única página. São 13 blocos, preenchidos em sequência pela equipe, agrupados em cinco perguntas fundamentais.\n\n"+
+"## Por quê?\n\nA razão de existir do projeto.\n\n"+
+"- **Justificativas** — o problema ou a demanda que originou o projeto (o passado).\n"+
+"- **Objetivo SMART** — específico, mensurável, atingível, relevante e temporal.\n"+
+"- **Benefícios** — os ganhos esperados depois da entrega (o futuro).\n\n"+
+"## O quê?\n\nO que o projeto vai entregar.\n\n"+
+"- **Produto** — o resultado concreto a ser gerado.\n"+
+"- **Requisitos** — as características e condições que o produto deve atender.\n\n"+
+"## Quem?\n\nAs pessoas envolvidas.\n\n"+
+"- **Stakeholders externos e fatores externos** — partes interessadas fora da equipe e influências do ambiente.\n"+
+"- **Equipe** — quem executa, com papéis e responsabilidades.\n\n"+
+"## Como?\n\nO caminho da execução.\n\n"+
+"- **Premissas** — suposições tidas como verdadeiras para planejar.\n"+
+"- **Grupo de entregas** — os pacotes de entrega do projeto, agrupados por afinidade.\n"+
+"- **Restrições** — limites impostos (escopo, prazo, recursos, normas).\n\n"+
+"## Quando e quanto?\n\nTempo, risco e dinheiro.\n\n"+
+"- **Riscos** — eventos incertos que podem afetar o projeto.\n"+
+"- **Linha do tempo** — o cronograma macro das entregas.\n"+
+"- **Custos** — os recursos financeiros estimados.\n\n"+
+"## Como usar\n\nReúna os envolvidos e preencha os blocos com post-its, na sequência das perguntas, discutindo as dependências. É um plano vivo: ajusta-se conforme o projeto evolui. A força está na visão integrada numa página, que alinha expectativas e melhora a comunicação.\n\n"+
+"---\n\n**Síntese:** responder por quê, o quê, quem, como e quando/quanto em 13 blocos numa página — um plano de projeto visual, colaborativo e fácil de revisar." },
+
+    { id:"cincos", titulo:"5S — Programa Japonês", desc:"Os cinco sensos de organização e disciplina no trabalho.", texto:
+"# 5S — Programa Japonês de Organização\n\n"+
+"Nascido no Japão do pós-guerra, o 5S é a base da gestão da qualidade e do Lean (Sistema Toyota). São cinco sensos — palavras japonesas iniciadas por S — que organizam o ambiente de trabalho e constroem disciplina. Simples de entender, difícil de sustentar.\n\n"+
+"## 1. Seiri — Senso de Utilização\n\nSeparar o necessário do desnecessário. Manter no local apenas o que é usado e descartar ou realocar o resto. Menos excesso, menos desperdício.\n\n"+
+"## 2. Seiton — Senso de Ordenação\n\nUm lugar para cada coisa e cada coisa em seu lugar. Organizar ferramentas e materiais para que sejam fáceis de achar, usar e devolver (identificação, sombras de ferramentas, etiquetas).\n\n"+
+"## 3. Seiso — Senso de Limpeza\n\nManter o ambiente limpo e, ao limpar, inspecionar: identificar fontes de sujeira, vazamentos e pequenos defeitos antes que virem falhas maiores.\n\n"+
+"## 4. Seiketsu — Senso de Padronização\n\nPadronizar os três primeiros sensos com normas visuais e rotinas claras. Inclui o cuidado com saúde, segurança e bem-estar no ambiente.\n\n"+
+"## 5. Shitsuke — Senso de Autodisciplina\n\nTransformar os sensos em hábito. Cumprir os padrões por convicção, com auditorias, melhoria contínua e o exemplo da liderança.\n\n"+
+"## Benefícios\n\nMenos tempo perdido procurando coisas, mais segurança e qualidade, menos desperdício e um terreno pronto para Lean e TPM. Lembrete: 5S é cultura, não uma faxina pontual — sem disciplina e auditoria, regride.\n\n"+
+"---\n\n**Síntese:** utilizar, ordenar, limpar, padronizar e disciplinar — cinco sensos que tornam o ambiente de trabalho organizado, seguro e eficiente." },
+
+    { id:"challenger", titulo:"A Venda Desafiadora", desc:"Resenha crítica de The Challenger Sale (Dixon e Adamson).", texto:
+"# A Venda Desafiadora\n\n"+
+"De Matthew Dixon e Brent Adamson (The Challenger Sale). Baseado em pesquisa com milhares de vendedores, o livro mostra que, em vendas complexas B2B, o melhor vendedor não é o que constrói relacionamento, e sim o que desafia o cliente com novas perspectivas.\n\n"+
+"## Os cinco perfis de vendedor\n\nA pesquisa identificou cinco perfis:\n\n"+
+"- **Trabalhador esforçado** — insistente, faz mais ligações e busca feedback.\n"+
+"- **Construtor de relacionamento** — foca em criar vínculos e ser acessível.\n"+
+"- **Lobo solitário** — confia no próprio instinto e segue as próprias regras.\n"+
+"- **Solucionador reativo** — detalhista, garante que os problemas sejam resolvidos no pós-venda.\n"+
+"- **Desafiador** — entende o negócio do cliente, oferece pontos de vista novos e não teme pressionar.\n\n"+
+"## Quem vence\n\nEm vendas simples os perfis se equilibram; mas em vendas complexas o Desafiador domina — é o perfil mais comum entre os campeões. Surpreendentemente, o Construtor de Relacionamento é o de pior desempenho nessas vendas. Relacionamento é consequência de entregar valor, não a causa da venda.\n\n"+
+"## Ensinar, Adaptar, Controlar\n\nO método do Desafiador tem três pilares:\n\n"+
+"- **Ensinar (Teach):** trazer uma ideia nova e provocadora sobre como o cliente pode ganhar ou economizar — um insight comercial que leva à sua solução.\n"+
+"- **Adaptar (Tailor):** moldar a mensagem para cada interlocutor (sua função, seus indicadores, suas prioridades).\n"+
+"- **Controlar (Take Control):** conduzir a venda com assertividade — falar de dinheiro sem receio e manter o ritmo da decisão.\n\n"+
+"## A coreografia do ensino\n\nA apresentação do insight segue uma sequência:\n\n"+
+"- **1. Aquecimento** — mostrar que você entende os desafios do setor.\n"+
+"- **2. Reenquadramento** — apresentar uma perspectiva surpreendente que muda o problema.\n"+
+"- **3. Imersão racional** — dados e lógica que dimensionam o custo do problema.\n"+
+"- **4. Impacto emocional** — fazer o cliente se ver na história.\n"+
+"- **5. Novo caminho** — a solução conceitual ideal.\n"+
+"- **6. Sua solução** — mostrar como sua empresa entrega esse caminho melhor que ninguém.\n\n"+
+"## Resenha crítica\n\nPontos fortes: desloca o foco de agradar o cliente para agregar valor e é bem fundamentado em dados. Limitações: o insight comercial exige preparo e conteúdo que nem toda equipe consegue produzir; mal aplicado, desafiar vira arrogância; e o modelo brilha em vendas complexas — em vendas transacionais, relacionamento e rapidez ainda pesam.\n\n"+
+"---\n\n**Síntese:** em vendas complexas, ensine algo novo ao cliente, adapte a mensagem a cada pessoa e assuma o controle do processo — desafiar com valor supera apenas construir relacionamento." }
+  ];
+
+  var el=function(id){ return document.getElementById(id); };
+  var leitura=el('leitura'), conteudo=el('conteudo'), barra=el('barra'), pct=el('pct'), playBtn=el('play'), vel=el('vel');
+  var rodando=false, raf=null, resto=0, atual=null;
+  var textoCustom="# Meu texto\n\nToque em 📚 → \"Meu texto\" e cole aqui o conteúdo que quiser estudar.";
+
+  function getLS(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function setLS(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function vibrar(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+  var toastEl=el('toast'), toastT=null;
+  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove('show'); },1800); }
+
+  function render(txt){
+    var linhas=txt.replace(/\r/g,'').split('\n'), html='', emLista=false;
+    function fecha(){ if(emLista){ html+='</ul>'; emLista=false; } }
+    for(var i=0;i<linhas.length;i++){
+      var l=linhas[i].trim();
+      if(l===''){ fecha(); continue; }
+      if(l==='---'){ fecha(); html+='<hr>'; continue; }
+      if(l.indexOf('## ')===0){ fecha(); html+='<h2>'+inline(l.slice(3))+'</h2>'; continue; }
+      if(l.indexOf('# ')===0){ fecha(); html+='<h1>'+inline(l.slice(2))+'</h1>'; continue; }
+      if(l.indexOf('- ')===0){ if(!emLista){html+='<ul>';emLista=true;} html+='<li>'+inline(l.slice(2))+'</li>'; continue; }
+      fecha(); html+='<p>'+inline(l)+'</p>';
+    }
+    fecha(); conteudo.innerHTML=html;
+  }
+  function inline(s){
+    s=s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+    return s;
+  }
+
+  function indexAtual(){ if(!atual) return -1; for(var i=0;i<LIB.length;i++){ if(LIB[i].id===atual.id) return i; } return -1; }
+  function carregar(item, mostrarRetomar){
+    atual=item; render(item.texto);
+    el('titulo').textContent=item.titulo;
+    atualizaFav();
+    leitura.scrollTop=0; atualizaProg();
+    setLS('le_last', item.id);
+    el('retomar').style.display='none';
+    if(mostrarRetomar!==false){
+      var r=parseFloat(getLS('le_pos_'+item.id)||'0');
+      if(r>0.03 && r<0.97){
+        var btn=el('retomar'); btn.textContent='Continuar de '+Math.round(r*100)+'%'; btn.style.display='block';
+      }
+    }
+  }
+  el('retomar').addEventListener('click',function(){
+    var max=leitura.scrollHeight-leitura.clientHeight;
+    var r=parseFloat(getLS('le_pos_'+atual.id)||'0');
+    leitura.scrollTop=r*max; this.style.display='none'; vibrar(8);
+  });
+
+  function irPara(idx, auto){
+    if(idx<0 || idx>=LIB.length) return false;
+    carregar(LIB[idx], false); vibrar(8);
+    if(!auto) toast(LIB[idx].titulo);
+    return true;
+  }
+  function proximo(auto){ var i=indexAtual(); return i>=0 ? irPara(i+1,auto) : false; }
+  function anterior(auto){ var i=indexAtual(); return i>0 ? irPara(i-1,auto) : false; }
+
+  function passo(){
+    if(!rodando) return;
+    var v=parseInt(vel.value,10);
+    var px=(v*v)/450+0.15;
+    resto+=px; var inc=Math.floor(resto); resto-=inc;
+    var antes=leitura.scrollTop; leitura.scrollTop+=inc;
+    if(leitura.scrollTop===antes && antes>0){
+      var i=indexAtual();
+      if(i>=0 && i<LIB.length-1){ irPara(i+1,true); raf=requestAnimationFrame(passo); return; }
+      parar(); toast('Fim da biblioteca'); return;
+    }
+    raf=requestAnimationFrame(passo);
+  }
+  function tocar(){
+    if(leitura.scrollTop+leitura.clientHeight>=leitura.scrollHeight-2) leitura.scrollTop=0;
+    rodando=true; playBtn.innerHTML='❚❚ Pausar'; el('retomar').style.display='none'; vibrar(8); raf=requestAnimationFrame(passo);
+  }
+  function parar(){ rodando=false; playBtn.innerHTML='▶ Rolar'; if(raf) cancelAnimationFrame(raf); }
+  playBtn.addEventListener('click',function(){ rodando?parar():tocar(); });
+  leitura.addEventListener('pointerdown',function(){ if(rodando) parar(); });
+
+  var tsx=0,tsy=0;
+  leitura.addEventListener('touchstart',function(e){ var t=e.touches[0]; tsx=t.clientX; tsy=t.clientY; },{passive:true});
+  leitura.addEventListener('touchend',function(e){
+    var t=e.changedTouches[0]; var dx=t.clientX-tsx, dy=t.clientY-tsy;
+    if(Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.5){ parar(); if(dx<0) proximo(false); else anterior(false); }
+  },{passive:true});
+
+  function atualizaProg(){
+    var max=leitura.scrollHeight-leitura.clientHeight;
+    var p=max>0?(leitura.scrollTop/max):0;
+    barra.style.width=(p*100)+'%'; pct.textContent=Math.round(p*100)+'%';
+    if(atual){
+      setLS('le_pos_'+atual.id, p.toFixed(3));
+      var mx=parseFloat(getLS('le_max_'+atual.id)||'0'); if(p>mx){ setLS('le_max_'+atual.id,p.toFixed(3)); }
+      if(p>=0.98 && getLS('le_done_'+atual.id)!=='1'){
+        setLS('le_done_'+atual.id,'1'); vibrar([10,40,10]); toast('Concluído! 🎉 '+atual.titulo);
+      }
+    }
+  }
+  leitura.addEventListener('scroll',atualizaProg);
+
+  function diaStr(ms){ var d=new Date(ms); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function atualizaStreak(){
+    var s; try{ s=JSON.parse(getLS('le_streak')||'null'); }catch(e){ s=null; }
+    if(!s) s={count:0,last:''};
+    var hoje=diaStr(Date.now()), ontem=diaStr(Date.now()-86400000);
+    if(s.last!==hoje){ s.count = (s.last===ontem) ? (s.count+1) : 1; s.last=hoje; setLS('le_streak', JSON.stringify(s)); }
+    el('streak').textContent='🔥 '+s.count;
+  }
+
+  function atualizaFav(){ var on=atual && getLS('le_fav_'+atual.id)==='1'; var b=el('favBtn'); b.textContent=on?'★':'☆'; b.classList.toggle('on',!!on); }
+  el('favBtn').addEventListener('click',function(){
+    if(!atual) return; var k='le_fav_'+atual.id; var on=getLS(k)==='1';
+    setLS(k, on?'':'1'); atualizaFav(); vibrar(8); toast(on?'Removido dos favoritos':'Adicionado aos favoritos');
+  });
+
+  el('shareBtn').addEventListener('click',function(){
+    var url=location.href, titulo=atual?atual.titulo:'Leitor de Estudo';
+    if(navigator.share){ navigator.share({title:'Leitor de Estudo', text:titulo, url:url}).catch(function(){}); }
+    else if(navigator.clipboard){ navigator.clipboard.writeText(url).then(function(){ toast('Link copiado'); }); }
+    else { toast(url); }
+    vibrar(8);
+  });
+
+  var tam=parseInt(getLS('le_fonte')||'19',10); conteudo.style.fontSize=tam+'px';
+  el('mais').addEventListener('click',function(){ tam=Math.min(30,tam+1); conteudo.style.fontSize=tam+'px'; setLS('le_fonte',tam); });
+  el('menos').addEventListener('click',function(){ tam=Math.max(14,tam-1); conteudo.style.fontSize=tam+'px'; setLS('le_fonte',tam); });
+  el('topo').addEventListener('click',function(){ parar(); leitura.scrollTop=0; });
+  var temas=['dark','light','sepia']; var ti=Math.max(0,temas.indexOf(getLS('le_tema')||'dark')); document.body.setAttribute('data-theme',temas[ti]);
+  el('tema').addEventListener('click',function(){ ti=(ti+1)%temas.length; document.body.setAttribute('data-theme',temas[ti]); setLS('le_tema',temas[ti]); });
+
+  var bibWrap=el('bibWrap'), libLista=el('libLista');
+  function montaBib(){
+    libLista.innerHTML='';
+    var ordem=LIB.map(function(x,i){ return {x:x,i:i,fav:getLS('le_fav_'+x.id)==='1'}; });
+    ordem.sort(function(a,b){ return (b.fav?1:0)-(a.fav?1:0) || a.i-b.i; });
+    ordem.forEach(function(o){
+      var item=o.x; var c=document.createElement('div'); c.className='card';
+      var done=getLS('le_done_'+item.id)==='1';
+      var mx=Math.round(parseFloat(getLS('le_max_'+item.id)||'0')*100);
+      var meta = done ? '✓ Concluído' : (mx>0 ? 'Lido: '+mx+'%' : 'Não iniciado');
+      var fav = o.fav ? '<span class="fav">★</span>' : '';
+      c.innerHTML='<div class="t">'+item.titulo+'</div><div class="d">'+item.desc+'</div><div class="meta">'+meta+'</div>'+fav;
+      c.addEventListener('click',function(){ parar(); carregar(item); bibWrap.classList.remove('aberto'); });
+      libLista.appendChild(c);
+    });
+    var mc=document.createElement('div'); mc.className='card custom';
+    mc.innerHTML='<div class="t">✎ Meu texto</div><div class="d">Cole seu próprio material de estudo.</div>';
+    mc.addEventListener('click',function(){ bibWrap.classList.remove('aberto'); abrirEditor(); });
+    libLista.appendChild(mc);
+  }
+  el('bibBtn').addEventListener('click',function(){ parar(); montaBib(); bibWrap.classList.add('aberto'); });
+
+  var cfgWrap=el('cfgWrap'), remind=el('remind');
+  remind.checked = getLS('le_remind')==='1';
+  el('cfgBtn').addEventListener('click',function(){ parar(); cfgWrap.classList.add('aberto'); });
+  el('cfgClose').addEventListener('click',function(){ cfgWrap.classList.remove('aberto'); });
+  remind.addEventListener('change',function(){
+    if(remind.checked){
+      if(!('Notification' in window)){ toast('Sem suporte a notificações neste aparelho'); remind.checked=false; return; }
+      Notification.requestPermission().then(function(p){
+        if(p==='granted'){
+          setLS('le_remind','1');
+          try{ new Notification('Lembretes ativados ✅',{body:'Vamos te lembrar de manter a sequência de estudo.',icon:'icon-512.png'}); }catch(e){}
+          if(navigator.serviceWorker){ navigator.serviceWorker.ready.then(function(reg){
+            if(reg.periodicSync){ reg.periodicSync.register('estudo',{minInterval:24*60*60*1000}).catch(function(){}); }
+          }).catch(function(){}); }
+          toast('Lembrete ativado');
+        } else { remind.checked=false; toast('Permissão negada'); }
+      });
+    } else { setLS('le_remind',''); toast('Lembrete desativado'); }
+  });
+
+  var editorWrap=el('editorWrap'), editor=el('editor');
+  textoCustom = getLS('le_custom') || textoCustom;
+  function abrirEditor(){ editor.value=textoCustom; editorWrap.classList.add('aberto'); editor.focus(); }
+  el('cancelar').addEventListener('click',function(){ editorWrap.classList.remove('aberto'); });
+  el('salvar').addEventListener('click',function(){
+    textoCustom=editor.value||textoCustom; setLS('le_custom',textoCustom);
+    carregar({id:'custom',titulo:'Meu texto',texto:textoCustom}); editorWrap.classList.remove('aberto');
+  });
+
+  if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+
+  atualizaStreak();
+  var ultimo=getLS('le_last'); var inicial=LIB[0];
+  if(ultimo){ for(var i=0;i<LIB.length;i++){ if(LIB[i].id===ultimo){ inicial=LIB[i]; break; } } }
+  carregar(inicial);
+})();
+</script>
+</body>
+</html>
